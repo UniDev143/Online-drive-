@@ -1,0 +1,191 @@
+<!doctype html>
+<html>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link href="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.css" rel="stylesheet" />
+
+</head>
+
+<body>
+  <main class="p-4">
+    <% if (typeof success !== 'undefined') { %>
+      <div id="upload-success-msg" class="mb-4 text-green-600 text-center font-semibold">Uploaded successfully!</div>
+      <script>
+        setTimeout(function() {
+          var msg = document.getElementById('upload-success-msg');
+          if (msg) msg.style.display = 'none';
+        }, 6000);
+      </script>
+    <% } %>
+    <div class="pop">
+
+
+      <form action="/files/upload" method="post" enctype="multipart/form-data">
+
+        <div class="flex items-center justify-center w-full">
+          <label for="dropzone-file"
+            class="flex flex-col items-center justify-center w-full h-64 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-600 relative">
+            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+              <svg class="w-8 h-8 mb-4 text-gray-500 dark:text-gray-400" aria-hidden="true"
+                xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2" />
+              </svg>
+              <p class="mb-2 text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold">Click to
+                  upload</span>
+                or drag and drop</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">SVG, PNG, JPG or GIF (MAX. 800x400px)</p>
+            </div>
+            <input id="dropzone-file" type="file" class="hidden" name="file" />
+            <div id="file-preview" class="absolute left-0 right-0 top-1/2 -translate-y-1/2 flex flex-col items-center"></div>
+          </label>
+        </div>
+
+    </div>
+    <div class="flex justify-center gap-4 py-4">
+      <button class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded">Upload</button>
+      <button id="remove-btn" type="button" class="bg-red-500 text-white font-bold py-2 px-4 rounded hidden">Remove</button>
+    </div>
+    </form>
+    <!-- Tasks Section -->
+    <div class="w-full max-w-xl mx-auto mt-8 bg-white rounded-lg shadow-md p-4">
+      <h2 class="text-lg font-semibold mb-3 text-gray-700">Your Tasks</h2>
+      <div class="flex mb-3 border-b">
+        <button type="button" id="tab-files" class="tab-btn px-3 py-1 text-blue-600 border-b-2 border-blue-600 font-medium focus:outline-none">Files</button>
+        <button type="button" id="tab-images" class="tab-btn px-3 py-1 text-gray-600 hover:text-blue-600 focus:outline-none">Images</button>
+        <button type="button" id="tab-videos" class="tab-btn px-3 py-1 text-gray-600 hover:text-blue-600 focus:outline-none">Videos</button>
+      </div>
+      <ul id="files-list" class="divide-y divide-gray-200">
+        <% if (fileTasks && fileTasks.length > 0) { %>
+          <% fileTasks.forEach(function(file) { %>
+            <li class="py-2 text-gray-600">
+              <a href="/uploads/<%= file.filename %>" target="_blank" class="hover:underline"><%= file.originalname %></a>
+            </li>
+          <% }) %>
+        <% } else { %>
+          <li class="py-2 text-gray-400">No files found.</li>
+        <% } %>
+      </ul>
+      <ul id="images-list" class="divide-y divide-gray-200 hidden">
+        <% if (imageTasks && imageTasks.length > 0) { %>
+          <% imageTasks.forEach(function(file) { %>
+            <li class="py-2 text-gray-600">
+              <a href="/uploads/<%= file.filename %>" target="_blank" class="hover:underline"><%= file.originalname %></a>
+            </li>
+          <% }) %>
+        <% } else { %>
+          <li class="py-2 text-gray-400">No images found.</li>
+        <% } %>
+      </ul>
+      <ul id="videos-list" class="divide-y divide-gray-200 hidden">
+        <% if (videoTasks && videoTasks.length > 0) { %>
+          <% videoTasks.forEach(function(file) { %>
+            <li class="py-2 text-gray-600">
+              <a href="/uploads/<%= file.filename %>" target="_blank" class="hover:underline"><%= file.originalname %></a>
+            </li>
+          <% }) %>
+        <% } else { %>
+          <li class="py-2 text-gray-400">No videos found.</li>
+        <% } %>
+      </ul>
+    </div>
+  </main>
+  <script>
+    const fileInput = document.getElementById('dropzone-file');
+    const filePreview = document.getElementById('file-preview');
+    const label = document.querySelector('label[for="dropzone-file"]');
+
+    // Show preview when file is selected
+    const removeBtn = document.getElementById('remove-btn');
+    fileInput.addEventListener('change', function(e) {
+      filePreview.innerHTML = '';
+      if (fileInput.files && fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        let previewElem;
+        if (file.type.startsWith('image/')) {
+          previewElem = document.createElement('img');
+          previewElem.src = URL.createObjectURL(file);
+          previewElem.className = 'max-h-32 rounded shadow';
+        } else {
+          previewElem = document.createElement('div');
+          previewElem.className = 'text-gray-700 text-center';
+          previewElem.textContent = file.name + ' (' + Math.round(file.size/1024) + ' KB)';
+        }
+        filePreview.appendChild(previewElem);
+        removeBtn.classList.remove('hidden');
+      } else {
+        removeBtn.classList.add('hidden');
+      }
+    });
+    removeBtn.onclick = function() {
+      fileInput.value = '';
+      filePreview.innerHTML = '';
+      removeBtn.classList.add('hidden');
+    };
+
+    // Drag & drop preview
+    label.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      label.classList.add('border-blue-500');
+    });
+    label.addEventListener('dragleave', function(e) {
+      e.preventDefault();
+      label.classList.remove('border-blue-500');
+    });
+    label.addEventListener('drop', function(e) {
+      e.preventDefault();
+      label.classList.remove('border-blue-500');
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        fileInput.files = e.dataTransfer.files;
+        fileInput.dispatchEvent(new Event('change'));
+      }
+    });
+  </script>
+  <script>
+    // ...existing code...
+    // Tab switching logic for Tasks
+    const tabFiles = document.getElementById('tab-files');
+    const tabImages = document.getElementById('tab-images');
+    const tabVideos = document.getElementById('tab-videos');
+    const filesList = document.getElementById('files-list');
+    const imagesList = document.getElementById('images-list');
+    const videosList = document.getElementById('videos-list');
+
+    function showTab(tab) {
+      tabFiles.classList.remove('text-blue-600', 'border-blue-600');
+      tabImages.classList.remove('text-blue-600', 'border-blue-600');
+      tabVideos.classList.remove('text-blue-600', 'border-blue-600');
+      tabFiles.classList.add('text-gray-600');
+      tabImages.classList.add('text-gray-600');
+      tabVideos.classList.add('text-gray-600');
+      filesList.classList.add('hidden');
+      imagesList.classList.add('hidden');
+      videosList.classList.add('hidden');
+      if (tab === 'files') {
+        tabFiles.classList.add('text-blue-600', 'border-blue-600');
+        tabFiles.classList.remove('text-gray-600');
+        filesList.classList.remove('hidden');
+      } else if (tab === 'images') {
+        tabImages.classList.add('text-blue-600', 'border-blue-600');
+        tabImages.classList.remove('text-gray-600');
+        imagesList.classList.remove('hidden');
+      } else if (tab === 'videos') {
+        tabVideos.classList.add('text-blue-600', 'border-blue-600');
+        tabVideos.classList.remove('text-gray-600');
+        videosList.classList.remove('hidden');
+      }
+    }
+    tabFiles.addEventListener('click', () => showTab('files'));
+    tabImages.addEventListener('click', () => showTab('images'));
+    tabVideos.addEventListener('click', () => showTab('videos'));
+    // Default to Files tab
+    showTab('files');
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
+</body>
+
+</html>
